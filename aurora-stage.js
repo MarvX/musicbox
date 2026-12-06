@@ -1,4 +1,3 @@
-<script>
 /* =========================================================
    MUSIC BOX V11 — AURORA STAGE MOTION ENGINE
    Paste before </body>. It does not replace your audio logic.
@@ -361,4 +360,3 @@
     }, 1900);
   }, 650);
 })();
-</script>
