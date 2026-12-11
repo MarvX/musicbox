@@ -226,7 +226,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, [currentTrack.audioId, currentTrack.duration, isPlaying]);
 
   useEffect(() => {
-    if (currentTrack.duration <= 0 || progress < currentTrack.duration) return;
+    if (currentTrack.audioId || currentTrack.duration <= 0 || progress < currentTrack.duration) return;
     if (repeat === "one") {
       setProgress(0);
     } else {
