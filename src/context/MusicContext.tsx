@@ -54,7 +54,7 @@ type MusicContextValue = {
   removeFromQueue: (id: string) => void;
   clearQueue: () => void;
   reorderQueue: (from: number, to: number) => void;
-  createPlaylist: (name: string, description?: string) => string;
+  createPlaylist: (name: string, description?: string, trackIds?: string[]) => string;
   renamePlaylist: (id: string, name: string, description: string) => void;
   deletePlaylist: (id: string) => void;
   addToPlaylist: (playlistId: string, trackId: string) => void;
@@ -247,7 +247,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const createPlaylist = useCallback(
-    (name: string, description = "Your personal collection.") => {
+    (name: string, description = "Your personal collection.", trackIds: string[] = []) => {
       const id = `playlist-${Date.now()}`;
       setPlaylists((current) => [
         ...current,
@@ -256,7 +256,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
           name,
           description,
           cover: currentTrack.cover,
-          trackIds: [],
+          trackIds,
           createdAt: new Date().toISOString().slice(0, 10),
         },
       ]);
