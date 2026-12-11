@@ -147,7 +147,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     );
     const context = contextIds ?? allTracks.map((track) => track.id);
     setQueue(context.filter((trackId) => trackId !== id));
-  }, []);
+  }, [allTracks]);
 
   const nextTrack = useCallback(() => {
     if (queue.length > 0) {
@@ -158,8 +158,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
         [nextId, ...current.filter((id) => id !== nextId)].slice(0, 8),
       );
     } else if (repeat === "all") {
-      const currentIndex = tracks.findIndex((track) => track.id === currentTrackId);
-      setCurrentTrackId(tracks[(currentIndex + 1) % tracks.length]!.id);
+      const currentIndex = allTracks.findIndex((track) => track.id === currentTrackId);
+      setCurrentTrackId(allTracks[(currentIndex + 1) % allTracks.length]!.id);
     } else {
       setIsPlaying(false);
     }
@@ -171,14 +171,46 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       setProgress(0);
       return;
     }
-    const currentIndex = tracks.findIndex((track) => track.id === currentTrackId);
-    const previous = tracks[(currentIndex - 1 + tracks.length) % tracks.length]!;
+    const currentIndex = allTracks.findIndex((track) => track.id === currentTrackId);
+    const previous = allTracks[(currentIndex - 1 + allTracks.length) % allTracks.length]!;
     setCurrentTrackId(previous.id);
     setProgress(0);
   }, [allTracks, currentTrackId, progress]);
 
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!currentTrack.audioId) {
+      audioRef.current?.pause();
+      if (audioRef.current) audioRef.current.removeAttribute("src");
+      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+      return;
+    }
+    let cancelled = false;
+    void getAudioFile(currentTrack.audioId).then((blob) => {
+      if (cancelled || !blob) return;
+      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+      const url = URL.createObjectURL(blob);
+      audioUrlRef.current = url;
+      if (!audioRef.current) audioRef.current = new Audio();
+      const player = audioRef.current;
+      player.pause();
+      player.src = url;
+      player.onloadedmetadata = () => setProgress(0);
+      player.ontimeupdate = () => setProgress(player.currentTime);
+      player.onended = () => { setIsPlaying(false); setProgress(0); };
+      if (isPlaying) void player.play().catch(() => setIsPlaying(false));
+    }).catch(() => toast.error("This audio file could not be opened."));
+    return () => { cancelled = true; };
+  }, [currentTrack.audioId]);
+
+  useEffect(() => {
+    if (!currentTrack.audioId || !audioRef.current) return;
+    if (isPlaying) void audioRef.current.play().catch(() => setIsPlaying(false));
+    else audioRef.current.pause();
+  }, [currentTrack.audioId, isPlaying]);
+
+  useEffect(() => {
+    if (!isPlaying || currentTrack.audioId) return;
     const timer = window.setInterval(() => {
       setProgress((current) => Math.min(current + 1, currentTrack.duration));
     }, 1000);
@@ -230,6 +262,9 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     () => ({
       currentTrackId,
       currentTrack,
+      allTracks,
+      importedTracks,
+      addImportedTracks,
       isPlaying,
       progress,
       shuffle,
@@ -245,7 +280,11 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       togglePlay: () => setIsPlaying((current) => !current),
       nextTrack,
       previousTrack,
-      seek: (value) => {\n        const next = Math.max(0, Math.min(value, currentTrack.duration));\n        setProgress(next);\n        if (currentTrack.audioId && audioRef.current) audioRef.current.currentTime = next;\n      },
+      seek: (value) => {
+        const next = Math.max(0, Math.min(value, currentTrack.duration));
+        setProgress(next);
+        if (currentTrack.audioId && audioRef.current) audioRef.current.currentTime = next;
+      },
       setShuffle,
       cycleRepeat,
       toggleFavorite,
@@ -303,11 +342,14 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       updateSetting: (key, value) => setSettings((current) => ({ ...current, [key]: value })),
     }),
     [
+      addImportedTracks,
+      allTracks,
       createPlaylist,
       currentTrack,
       currentTrackId,
       cycleRepeat,
       favorites,
+      importedTracks,
       importOpen,
       isPlaying,
       nextTrack,
