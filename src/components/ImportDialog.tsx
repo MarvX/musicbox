@@ -7,7 +7,7 @@ import { extractZipAudioFiles, getAudioDuration, saveAudioFile, type ImportedTra
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-type Candidate = { file: File; duplicate: boolean; archive: boolean };
+type Candidate = { file: File; duplicate: boolean; sourceArchive?: string };
 type Phase = "select" | "review" | "importing" | "complete";
 
 function fileSize(size: number) {
@@ -22,7 +22,7 @@ function isAudioFile(file: File) {
 }
 
 export function ImportDialog() {
-  const { importOpen, setImportOpen, importedTracks, addImportedTracks } = useMusic();
+  const { importOpen, setImportOpen, importedTracks, addImportedTracks, createPlaylist } = useMusic();
   const [phase, setPhase] = useState<Phase>("select");
   const [files, setFiles] = useState<Candidate[]>([]);
   const [progress, setProgress] = useState(0);
@@ -51,24 +51,24 @@ export function ImportDialog() {
     setError("");
     setReadingArchive(true);
     try {
-      const expanded: File[] = [];
+      const expanded: Array<{ file: File; sourceArchive?: string }> = [];
       for (const file of Array.from(selected)) {
         if (file.name.toLowerCase().endsWith(".zip")) {
           const extracted = await extractZipAudioFiles(file);
-          expanded.push(...extracted);
+          expanded.push(...extracted.map((audioFile) => ({ file: audioFile, sourceArchive: file.name })));
         } else if (isAudioFile(file)) {
-          expanded.push(file);
+          expanded.push({ file });
         }
       }
       if (!expanded.length) throw new Error("Choose audio files or a ZIP containing supported audio.");
       const seen = new Set<string>();
-      const candidates = expanded.map((file) => {
+      const candidates = expanded.map(({ file, sourceArchive }) => {
         const key = `${file.name.toLowerCase()}:${file.size}`;
         const duplicate = seen.has(key) || importedTracks.some(
           (track) => track.sourceName?.toLowerCase() === file.name.toLowerCase() && track.fileSize === file.size,
         );
         seen.add(key);
-        return { file, duplicate, archive: false };
+        return { file, duplicate, sourceArchive };
       });
       setFiles(candidates);
       setPhase("review");
@@ -88,15 +88,16 @@ export function ImportDialog() {
     setProgress(0);
     setError("");
     const added: ImportedTrack[] = [];
+    const archivePlaylists = new Map<string, string[]>();
     try {
       for (let index = 0; index < uniqueFiles.length; index += 1) {
         if (cancelRef.current) return;
-        const { file } = uniqueFiles[index]!;
+        const { file, sourceArchive } = uniqueFiles[index]!;
         const id = `local-${crypto.randomUUID()}`;
         await saveAudioFile(id, file, file.name);
         const duration = await getAudioDuration(file);
         const name = titleFromFilename(file.name);
-        const folder = file.webkitRelativePath.split("/").slice(0, -1).pop() || "Imported";
+        const folder = sourceArchive?.replace(/\\.zip$/i, "") || file.webkitRelativePath.split("/").slice(0, -1).pop() || "Imported";
         added.push({
           id,
           audioId: id,
@@ -112,9 +113,17 @@ export function ImportDialog() {
           folder,
           addedAt: new Date().toISOString().slice(0, 10),
         });
+        if (sourceArchive) {
+          const playlistTracks = archivePlaylists.get(sourceArchive) ?? [];
+          playlistTracks.push(id);
+          archivePlaylists.set(sourceArchive, playlistTracks);
+        }
         setProgress(Math.round(((index + 1) / uniqueFiles.length) * 100));
       }
       if (added.length) addImportedTracks(added);
+      for (const [archiveName, trackIds] of archivePlaylists) {
+        createPlaylist(archiveName.replace(/\\.zip$/i, ""), "Imported from ZIP archive", trackIds);
+      }
       setImportedCount(added.length);
       setPhase("complete");
     } catch (caught) {
