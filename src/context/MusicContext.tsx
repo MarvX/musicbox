@@ -86,6 +86,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const [importedTracks, setImportedTracks] = useState<ImportedTrack[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const nextTrackRef = useRef<() => void>(() => {});
   const [overlay, setOverlay] = useState<PlayerOverlay>("closed");
   const [importOpen, setImportOpen] = useState(false);
   const [settings, setSettings] = useState<NavaSettings>({
@@ -169,6 +170,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const previousTrack = useCallback(() => {
     if (progress > 4) {
       setProgress(0);
+      if (currentTrack.audioId && audioRef.current) audioRef.current.currentTime = 0;
       return;
     }
     const currentIndex = allTracks.findIndex((track) => track.id === currentTrackId);
@@ -176,6 +178,8 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     setCurrentTrackId(previous.id);
     setProgress(0);
   }, [allTracks, currentTrackId, progress]);
+
+  useEffect(() => { nextTrackRef.current = nextTrack; }, [nextTrack]);
 
   useEffect(() => {
     if (!currentTrack.audioId) {
@@ -186,6 +190,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       return;
     }
     let cancelled = false;
+    audioRef.current?.pause();
     void getAudioFile(currentTrack.audioId).then((blob) => {
       if (cancelled || !blob) return;
       if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
@@ -197,11 +202,14 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       player.src = url;
       player.onloadedmetadata = () => setProgress(0);
       player.ontimeupdate = () => setProgress(player.currentTime);
-      player.onended = () => { setIsPlaying(false); setProgress(0); };
+      player.onended = () => {
+        if (repeat === "one") { player.currentTime = 0; void player.play(); }
+        else nextTrackRef.current();
+      };
       if (isPlaying) void player.play().catch(() => setIsPlaying(false));
     }).catch(() => toast.error("This audio file could not be opened."));
     return () => { cancelled = true; };
-  }, [currentTrack.audioId]);
+  }, [currentTrack.audioId, repeat]);
 
   useEffect(() => {
     if (!currentTrack.audioId || !audioRef.current) return;
@@ -218,7 +226,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, [currentTrack.audioId, currentTrack.duration, isPlaying]);
 
   useEffect(() => {
-    if (progress < currentTrack.duration) return;
+    if (currentTrack.duration <= 0 || progress < currentTrack.duration) return;
     if (repeat === "one") {
       setProgress(0);
     } else {
