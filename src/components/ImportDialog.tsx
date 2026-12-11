@@ -97,7 +97,7 @@ export function ImportDialog() {
         await saveAudioFile(id, file, file.name);
         const duration = await getAudioDuration(file);
         const name = titleFromFilename(file.name);
-        const folder = sourceArchive?.replace(/\\.zip$/i, "") || file.webkitRelativePath.split("/").slice(0, -1).pop() || "Imported";
+        const folder = sourceArchive?.replace(/\.zip$/i, "") || file.webkitRelativePath.split("/").slice(0, -1).pop() || "Imported";
         added.push({
           id,
           audioId: id,
@@ -122,7 +122,7 @@ export function ImportDialog() {
       }
       if (added.length) addImportedTracks(added);
       for (const [archiveName, trackIds] of archivePlaylists) {
-        createPlaylist(archiveName.replace(/\\.zip$/i, ""), "Imported from ZIP archive", trackIds);
+        createPlaylist(archiveName.replace(/\.zip$/i, ""), "Imported from ZIP archive", trackIds);
       }
       setImportedCount(added.length);
       setPhase("complete");
