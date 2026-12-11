@@ -14,6 +14,8 @@ import cover12 from "@/assets/cover-12.jpg.asset.json";
 export type Track = {
   id: string;
   audioId?: string;
+  sourceName?: string;
+  fileSize?: number;
   title: string;
   artist: string;
   album: string;
