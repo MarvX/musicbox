@@ -82,7 +82,13 @@ export async function extractZipAudioFiles(file: File): Promise<File[]> {
       }
     }
     if (uncompressedSize && audioBytes.byteLength !== uncompressedSize) throw new Error(`The extracted size of “${path}” is invalid.`);
-    const mime = path.toLowerCase().endsWith(".mp3") ? "audio/mpeg" : "application/octet-stream";
+    const extension = path.split(".").pop()?.toLowerCase() ?? "";
+    const mimeTypes: Record<string, string> = {
+      mp3: "audio/mpeg", flac: "audio/flac", wav: "audio/wav", m4a: "audio/mp4",
+      aac: "audio/aac", ogg: "audio/ogg", opus: "audio/ogg", oga: "audio/ogg",
+      aiff: "audio/aiff", aif: "audio/aiff", wma: "audio/x-ms-wma",
+    };
+    const mime = mimeTypes[extension] ?? "application/octet-stream";
     files.push(new File([audioBytes], path.split("/").pop() ?? path, { type: mime, lastModified: file.lastModified }));
   }
   if (!files.length) throw new Error("No supported audio tracks were found. Supported: MP3, FLAC, WAV, M4A, AAC, OGG, OPUS, AIFF and WMA.");
