@@ -10,8 +10,9 @@ import {
 } from "react";
 import { toast } from "sonner";
 
-import { getTrack, initialPlaylists, tracks, type Playlist } from "@/data/music";
+import { getTrack, initialPlaylists, tracks, type Playlist, type Track } from "@/data/music";
 import { moveItem } from "@/lib/music-utils";
+import { getAudioFile, type ImportedTrack } from "@/lib/audio-library";
 
 export type PlayerOverlay = "closed" | "player" | "lyrics" | "queue";
 export type RepeatMode = "off" | "all" | "one";
@@ -26,7 +27,10 @@ export type NavaSettings = {
 
 type MusicContextValue = {
   currentTrackId: string;
-  currentTrack: ReturnType<typeof getTrack>;
+  currentTrack: Track;
+  allTracks: Track[];
+  importedTracks: ImportedTrack[];
+  addImportedTracks: (tracks: ImportedTrack[]) => void;
   isPlaying: boolean;
   progress: number;
   shuffle: boolean;
@@ -79,6 +83,9 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   ]);
   const [favorites, setFavorites] = useState(["golden-hour", "between-worlds", "weightless"]);
   const [playlists, setPlaylists] = useState<Playlist[]>(initialPlaylists);
+  const [importedTracks, setImportedTracks] = useState<ImportedTrack[]>([]);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
   const [overlay, setOverlay] = useState<PlayerOverlay>("closed");
   const [importOpen, setImportOpen] = useState(false);
   const [settings, setSettings] = useState<NavaSettings>({
@@ -98,9 +105,11 @@ export function MusicProvider({ children }: { children: ReactNode }) {
           favorites: string[];
           playlists: Playlist[];
           settings: NavaSettings;
+          importedTracks: ImportedTrack[];
         }>;
         if (Array.isArray(parsed.favorites)) setFavorites(parsed.favorites);
         if (Array.isArray(parsed.playlists)) setPlaylists(parsed.playlists);
+        if (Array.isArray(parsed.importedTracks)) setImportedTracks(parsed.importedTracks);
         if (parsed.settings) setSettings((current) => ({ ...current, ...parsed.settings }));
       }
     } catch {
@@ -112,17 +121,22 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!restored.current) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ favorites, playlists, settings }));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ favorites, playlists, settings, importedTracks }));
     } catch {
       // Private browsing can deny storage; the in-memory prototype still works.
     }
-  }, [favorites, playlists, settings]);
+  }, [favorites, importedTracks, playlists, settings]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("true-black", settings.trueBlack);
   }, [settings.trueBlack]);
 
-  const currentTrack = getTrack(currentTrackId);
+  const allTracks = useMemo(() => [...tracks, ...importedTracks], [importedTracks]);
+  const currentTrack = allTracks.find((track) => track.id === currentTrackId) ?? getTrack(currentTrackId);
+  const addImportedTracks = useCallback((newTracks: ImportedTrack[]) => {
+    setImportedTracks((current) => [...current, ...newTracks]);
+    toast.success(`${newTracks.length} tracks added to your library`);
+  }, []);
 
   const playTrack = useCallback((id: string, contextIds?: string[]) => {
     setCurrentTrackId(id);
@@ -131,7 +145,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     setRecentlyPlayed((current) =>
       [id, ...current.filter((trackId) => trackId !== id)].slice(0, 8),
     );
-    const context = contextIds ?? tracks.map((track) => track.id);
+    const context = contextIds ?? allTracks.map((track) => track.id);
     setQueue(context.filter((trackId) => trackId !== id));
   }, []);
 
@@ -150,7 +164,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       setIsPlaying(false);
     }
     setProgress(0);
-  }, [currentTrackId, queue, repeat, shuffle]);
+  }, [allTracks, currentTrackId, queue, repeat, shuffle]);
 
   const previousTrack = useCallback(() => {
     if (progress > 4) {
@@ -161,7 +175,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     const previous = tracks[(currentIndex - 1 + tracks.length) % tracks.length]!;
     setCurrentTrackId(previous.id);
     setProgress(0);
-  }, [currentTrackId, progress]);
+  }, [allTracks, currentTrackId, progress]);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -169,7 +183,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       setProgress((current) => Math.min(current + 1, currentTrack.duration));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [currentTrack.duration, isPlaying]);
+  }, [currentTrack.audioId, currentTrack.duration, isPlaying]);
 
   useEffect(() => {
     if (progress < currentTrack.duration) return;
@@ -231,7 +245,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       togglePlay: () => setIsPlaying((current) => !current),
       nextTrack,
       previousTrack,
-      seek: (value) => setProgress(Math.max(0, Math.min(value, currentTrack.duration))),
+      seek: (value) => {\n        const next = Math.max(0, Math.min(value, currentTrack.duration));\n        setProgress(next);\n        if (currentTrack.audioId && audioRef.current) audioRef.current.currentTime = next;\n      },
       setShuffle,
       cycleRepeat,
       toggleFavorite,
