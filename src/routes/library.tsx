@@ -13,7 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 
-import { tracks, type Track } from "@/data/music";
+import type { Track } from "@/data/music";
 import { useMusic } from "@/context/MusicContext";
 import { PageHeader } from "@/components/PageHeader";
 import { TrackRow } from "@/components/TrackRow";
@@ -59,33 +59,33 @@ function LibraryPage() {
     key: "album" | "artist" | "folder";
     value: string;
   } | null>(null);
-  const { favorites, setImportOpen } = useMusic();
+  const { favorites, setImportOpen, allTracks } = useMusic();
   const visibleTracks = useMemo(() => {
     let list =
-      tab === "Favorites" ? tracks.filter((track) => favorites.includes(track.id)) : [...tracks];
+      tab === "Favorites" ? allTracks.filter((track) => favorites.includes(track.id)) : [...allTracks];
     if (tab === "Recent" || sort === "Recently added")
       list.sort((a, b) => b.addedAt.localeCompare(a.addedAt));
     if (sort === "Title") list.sort((a, b) => a.title.localeCompare(b.title));
     if (sort === "Artist") list.sort((a, b) => a.artist.localeCompare(b.artist));
     if (groupFilter) list = list.filter((track) => track[groupFilter.key] === groupFilter.value);
     return list;
-  }, [favorites, groupFilter, sort, tab]);
+  }, [allTracks, favorites, groupFilter, sort, tab]);
   const groups = useMemo(() => {
     const key = tab === "Albums" ? "album" : tab === "Artists" ? "artist" : "folder";
     return Object.values(
-      tracks.reduce<Record<string, Track[]>>((result, track) => {
+      allTracks.reduce<Record<string, Track[]>>((result, track) => {
         const value = track[key];
         (result[value] ??= []).push(track);
         return result;
       }, {}),
     );
-  }, [tab]);
+  }, [allTracks, tab]);
 
   return (
     <div className="page-enter mx-auto max-w-[1100px] px-5 pb-56 pt-[calc(22px+env(safe-area-inset-top))] sm:px-8 lg:pb-32 lg:pt-8">
       <PageHeader
         title="Your library"
-        subtitle={`${tracks.length} tracks · Stored on this device`}
+        subtitle={`${allTracks.length} tracks · Stored on this device`}
         action={
           <button
             onClick={() => setImportOpen(true)}
@@ -250,7 +250,7 @@ function LibraryPage() {
       </div>
       <div className="mt-10 flex items-center justify-center gap-2 text-[11px] text-muted-foreground">
         <Music2 className="size-3.5" />
-        Your collection stays on this device
+        Imported audio stays in this browser on this device
       </div>
     </div>
   );
