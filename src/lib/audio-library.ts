@@ -152,8 +152,8 @@ export async function readAudioMetadata(file: Blob): Promise<AudioMetadata> {
 
 const AUDIO_EXTENSIONS = /\.(mp3|flac|wav|m4a|aac|ogg|opus|oga|aiff|aif|wma)$/i;
 const MAX_ENTRY_SIZE = 128 * 1024 * 1024;
-const MAX_ARCHIVE_SIZE = 512 * 1024 * 1024;
-const MAX_EXPANDED_SIZE = 512 * 1024 * 1024;
+const MAX_ARCHIVE_SIZE = 10 * 1024 * 1024 * 1024;
+const MAX_EXPANDED_SIZE = 10 * 1024 * 1024 * 1024;
 
 export function crc32(bytes: Uint8Array) {
   let crc = 0xffffffff;
@@ -192,7 +192,7 @@ export function audioMimeType(path: string) {
 
 export async function extractZipAudioFiles(file: File): Promise<File[]> {
   if (file.size > MAX_ARCHIVE_SIZE)
-    throw new Error("ZIP exceeds the 512 MB archive limit. Import smaller archives.");
+    throw new Error("ZIP exceeds the 10 GB archive limit. Import a smaller archive.");
   const buffer = await file.arrayBuffer();
   const view = new DataView(buffer);
   const decoder = new TextDecoder();

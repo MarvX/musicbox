@@ -14,7 +14,7 @@
 
 - Audio codec support varies by browser; native background playback and lock-screen controls are not implemented or guaranteed. Gapless, normalization, equalizer and haptic preferences are not implemented audio processing.
 - Audio/artwork/lyrics blobs live in IndexedDB; collection metadata/preferences live in localStorage. Browser clearing/eviction can lose imports; keep original files. Storage is device/browser-specific, not a backup or cross-device sync.
-- ZIP64, encrypted/multi-disk archives and unsupported compression are rejected; ZIP limits: 512 MB archive/expanded total, 128 MB per track, 5,000 entries.
+- Encrypted/multi-disk archives and unsupported compression are rejected; configured ZIP limits: 10 GB archive/expanded total, 128 MB per track, 5,000 entries. ZIP64 is still unsupported, so archives requiring ZIP64 metadata cannot currently be imported. The current extractor also reads the archive into browser memory; practical limits depend on available memory and browser capabilities.
 - Lyrics and artwork require internet and provider availability/CORS. Matches can be wrong and must be corrected/confirmed. No guaranteed artwork or lyric coverage.
 - No installable PWA or guaranteed offline app-shell caching; already loaded local music can play without internet.
 - No main-branch changes, draft acceptance, publishing or Vercel changes in this work.
