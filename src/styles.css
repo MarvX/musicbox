@@ -201,3 +201,7 @@ input[type="range"] {
     transition-duration: 0.01ms !important;
   }
 }
+
+.nava-visualizer { box-shadow: 0 0 calc(var(--beat, 0) * 35px) color-mix(in oklab, var(--primary) 15%, transparent); }
+.nava-entrance { animation: nava-entrance 1.8s ease both; }
+@keyframes nava-entrance { 0% { opacity: 0; transform: translateY(-12px); } 15%, 80% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-8px); } }

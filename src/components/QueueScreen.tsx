@@ -1,3 +1,4 @@
+import { TrackArtwork, PlaylistArtwork } from "@/components/TrackArtwork";
 import { useState } from "react";
 import {
   ArrowDown,
@@ -13,12 +14,13 @@ import {
 import { toast } from "sonner";
 
 import { useMusic } from "@/context/MusicContext";
-import { getTrack } from "@/data/music";
+import { missingTrack } from "@/data/music";
 import { formatTime } from "@/lib/music-utils";
 import { PlayingIndicator } from "@/components/PlayingIndicator";
 
 export function QueueScreen() {
   const {
+    resolveTrack,
     currentTrack,
     isPlaying,
     togglePlay,
@@ -66,7 +68,7 @@ export function QueueScreen() {
             Now playing
           </h2>
           <div className="flex items-center gap-3 rounded-2xl border border-primary/15 bg-accent/30 p-3">
-            <img src={currentTrack.cover} alt="" className="size-14 rounded-xl object-cover" />
+            <TrackArtwork track={currentTrack} alt="" className="size-14 rounded-xl object-cover" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <p className="truncate text-sm font-medium text-primary">{currentTrack.title}</p>
@@ -105,7 +107,7 @@ export function QueueScreen() {
           ) : (
             <div className="space-y-1">
               {queue.map((id, index) => {
-                const track = getTrack(id);
+                const track = resolveTrack(id) ?? missingTrack(id);
                 return (
                   <div
                     key={`${id}-${index}`}
@@ -124,8 +126,8 @@ export function QueueScreen() {
                       onClick={() => playTrack(id, queue)}
                       className="flex min-w-0 flex-1 items-center gap-3 text-left"
                     >
-                      <img
-                        src={track.cover}
+                      <TrackArtwork
+                        track={track}
                         alt=""
                         className="size-11 shrink-0 rounded-lg object-cover"
                       />

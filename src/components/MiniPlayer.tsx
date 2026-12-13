@@ -1,3 +1,4 @@
+import { TrackArtwork, PlaylistArtwork } from "@/components/TrackArtwork";
 import { Pause, Play, SkipForward } from "lucide-react";
 
 import { useMusic } from "@/context/MusicContext";
@@ -7,7 +8,7 @@ export function MiniPlayer() {
   const { currentTrack, isPlaying, togglePlay, nextTrack, progress, setOverlay, overlay } =
     useMusic();
   if (overlay !== "closed") return null;
-  const percent = Math.min(100, (progress / currentTrack.duration) * 100);
+  const percent = Math.min(100, (progress / (currentTrack.duration || 1)) * 100);
 
   return (
     <div className="fixed inset-x-3 bottom-[calc(86px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-[640px] lg:inset-x-auto lg:bottom-5 lg:left-28 lg:right-6 lg:max-w-none">
@@ -19,8 +20,8 @@ export function MiniPlayer() {
             className="flex min-w-0 flex-1 items-center gap-3 text-left"
             aria-label="Open now playing"
           >
-            <img
-              src={currentTrack.cover}
+            <TrackArtwork
+              track={currentTrack}
               alt=""
               className="size-12 shrink-0 rounded-xl object-cover"
             />

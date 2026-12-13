@@ -19,10 +19,8 @@ import {
   Vibrate,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { toast } from "sonner";
 
-import { useMusic, type NavaSettings } from "@/context/MusicContext";
-import { tracks } from "@/data/music";
+import { useMusic } from "@/context/MusicContext";
 import { Brand } from "@/components/Brand";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -51,7 +49,7 @@ export const Route = createFileRoute("/settings")({
 });
 
 function SettingsPage() {
-  const { settings, updateSetting, setImportOpen } = useMusic();
+  const { settings, updateSetting, setImportOpen, importedTracks } = useMusic();
   const [aboutOpen, setAboutOpen] = useState(false);
   const [equalizer, setEqualizer] = useState("Natural");
   return (
@@ -101,7 +99,7 @@ function SettingsPage() {
         <SettingToggle
           icon={AudioLines}
           title="Normalize volume"
-          description="Keep a consistent listening level"
+          description="Preference only · audio normalization is not implemented"
           checked={settings.normalize}
           onChange={(value) => updateSetting("normalize", value)}
         />
@@ -110,14 +108,14 @@ function SettingsPage() {
         <SettingToggle
           icon={Music2}
           title="Gapless playback"
-          description="Flow smoothly between album tracks"
+          description="Preference only · seamless transitions are not guaranteed"
           checked={settings.gapless}
           onChange={(value) => updateSetting("gapless", value)}
         />
         <SettingToggle
           icon={Vibrate}
           title="Haptic feedback"
-          description="Subtle feedback on playback controls"
+          description="Preference only · device feedback is not implemented"
           checked={settings.haptics}
           onChange={(value) => updateSetting("haptics", value)}
         />
@@ -143,35 +141,71 @@ function SettingsPage() {
           </span>
           <ChevronRight className="size-4 text-muted-foreground" />
         </button>
-        <button
-          onClick={() => toast.success("Library is up to date")}
-          className="flex min-h-[68px] w-full items-center gap-3 px-4 py-3 text-left hover:bg-card"
-        >
-          <RefreshCw className="size-[18px] text-muted-foreground" />
-          <span className="flex-1">
-            <span className="block text-sm font-medium text-foreground">Rescan library</span>
-            <span className="mt-1 block text-[11px] text-muted-foreground">
-              Check mock folders for changes
-            </span>
-          </span>
-          <ChevronRight className="size-4 text-muted-foreground" />
-        </button>
-        <div className="px-4 py-5">
-          <div className="flex items-center gap-3">
-            <HardDrive className="size-[18px] text-muted-foreground" />
-            <div className="flex-1">
-              <p className="text-sm font-medium text-foreground">Device storage</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">Sample library estimate</p>
-            </div>
-            <span className="text-xs text-muted-foreground">3.8 GB of 128 GB</span>
-          </div>
-          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-secondary">
-            <div className="h-full w-[12%] rounded-full bg-primary" />
-          </div>
-          <div className="mt-3 flex justify-between text-[11px] text-muted-foreground">
-            <span>{tracks.length} tracks in prototype</span>
-            <span>124.2 GB free</span>
-          </div>
+        <div className="px-4 py-5 text-xs text-muted-foreground">
+          <p>
+            {importedTracks.length} imported tracks ·{" "}
+            {(importedTracks.reduce((sum, track) => sum + (track.fileSize ?? 0), 0) / 1e6).toFixed(
+              1,
+            )}{" "}
+            MB audio
+          </p>
+          <p className="mt-2">Stored in this browser, not a backup. Keep your original files.</p>
+        </div>
+      </SettingsGroup>
+      <SettingsGroup title="Lyrics & visualization" icon={AudioLines}>
+        <SettingToggle
+          icon={Music2}
+          title="Automatic lyrics"
+          description="Send title, artist, album and duration to LRCLIB. Audio is never uploaded. Turn off to stop automatic lookup."
+          checked={settings.autoLyrics}
+          onChange={(value) => updateSetting("autoLyrics", value)}
+        />
+        <SettingToggle
+          icon={Sparkles}
+          title="Artwork lookup"
+          description="Allow manual internet cover searches; every selection requires confirmation."
+          checked={settings.artworkLookup}
+          onChange={(value) => updateSetting("artworkLookup", value)}
+        />
+        <label className="flex items-center justify-between gap-3 px-4 py-4 text-sm">
+          Visualizer mode
+          <select
+            aria-label="Visualizer mode"
+            value={settings.visualizerMode}
+            onChange={(event) => {
+              const mode = event.target.value;
+              if (mode === "dynamic" || mode === "balanced" || mode === "minimal")
+                updateSetting("visualizerMode", mode);
+            }}
+            className="rounded-lg border border-input bg-secondary p-2"
+          >
+            <option value="dynamic">Dynamic</option>
+            <option value="balanced">Balanced</option>
+            <option value="minimal">Minimal</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-4 px-4 py-4 text-sm">
+          Intensity
+          <input
+            aria-label="Visualizer intensity"
+            className="min-w-0 flex-1 accent-primary"
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            value={settings.visualizerIntensity}
+            onChange={(event) => updateSetting("visualizerIntensity", Number(event.target.value))}
+          />
+          <span>{Math.round(settings.visualizerIntensity * 100)}%</span>
+        </label>
+      </SettingsGroup>
+      <SettingsGroup title="Cloud Sync" icon={Database}>
+        <div className="px-4 py-5 text-sm">
+          <p>Disabled · not yet enabled</p>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
+            Your library stays on this device. Future sync requires separate approval for accounts,
+            privacy, storage and costs. No uploads or remote resources are active.
+          </p>
         </div>
       </SettingsGroup>
       <SettingsGroup title="About" icon={Info}>
@@ -205,16 +239,16 @@ function SettingsPage() {
             <Brand />
             <DialogTitle className="pt-3">Music, with room to breathe.</DialogTitle>
             <DialogDescription className="leading-6">
-              NAVA is a premium, offline-first personal music environment. This interactive
-              prototype demonstrates the complete product experience with local sample content.
+              NAVA is a premium, offline-first personal music environment. Import and play your own
+              audio locally; design samples are labeled and do not play audio.
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-xl border border-border bg-card p-4 text-xs leading-6 text-muted-foreground">
-            <p className="font-medium text-foreground">Designed for a future Flutter app</p>
+            <p className="font-medium text-foreground">Local browser player</p>
             <p className="mt-1">
-              Real audio decoding, background playback, lock-screen controls, ZIP extraction, native
-              file access, metadata, LRC synchronization, and audio processing are native-only
-              follow-up work. Playback and import progress here are intentionally simulated.
+              ZIP extraction, local audio storage, metadata and browser playback are implemented.
+              Background playback, lock-screen integration, native file access and audio processing
+              remain future work. Internet lyrics and artwork depend on provider availability.
             </p>
           </div>
           <p className="text-center text-[11px] text-muted-foreground">

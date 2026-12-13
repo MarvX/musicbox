@@ -1,9 +1,10 @@
+import { TrackArtwork, PlaylistArtwork } from "@/components/TrackArtwork";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, ListMusic, Plus } from "lucide-react";
 
 import { useMusic } from "@/context/MusicContext";
-import { getTrack, tracks } from "@/data/music";
+import { missingTrack } from "@/data/music";
 import { PageHeader } from "@/components/PageHeader";
 import { CreatePlaylistDialog } from "@/components/CreatePlaylistDialog";
 import { EmptyState } from "@/components/EmptyState";
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/playlists")({
 });
 
 function PlaylistsPage() {
-  const { playlists, playTrack } = useMusic();
+  const { playlists, playTrack, resolveTrack, allTracks } = useMusic();
   const [createOpen, setCreateOpen] = useState(false);
   return (
     <div className="page-enter mx-auto max-w-[1100px] px-5 pb-56 pt-[calc(22px+env(safe-area-inset-top))] sm:px-8 lg:pb-32 lg:pt-8">
@@ -58,7 +59,9 @@ function PlaylistsPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {playlists.map((playlist) => {
-            const playlistTracks = playlist.trackIds.map(getTrack);
+            const playlistTracks = playlist.trackIds.map(
+              (id) => resolveTrack(id) ?? missingTrack(id),
+            );
             return (
               <article
                 key={playlist.id}
@@ -70,8 +73,8 @@ function PlaylistsPage() {
                   className="block"
                 >
                   <div className="relative aspect-[1.25] overflow-hidden rounded-xl bg-secondary">
-                    <img
-                      src={playlist.cover}
+                    <PlaylistArtwork
+                      playlist={playlist}
                       alt={`${playlist.name} artwork`}
                       className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
                     />
@@ -117,7 +120,7 @@ function PlaylistsPage() {
       )}
       <div className="mt-8 rounded-2xl border border-dashed border-border p-5 text-center">
         <p className="text-xs leading-5 text-muted-foreground">
-          {tracks.length} local tracks are ready to add to any playlist.
+          {allTracks.length} tracks (including design samples) are available to add to any playlist.
         </p>
       </div>
       <CreatePlaylistDialog open={createOpen} onOpenChange={setCreateOpen} />

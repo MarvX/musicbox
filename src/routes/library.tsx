@@ -1,3 +1,4 @@
+import { TrackArtwork, PlaylistArtwork } from "@/components/TrackArtwork";
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -13,7 +14,7 @@ import {
   UserRound,
 } from "lucide-react";
 
-import type { Track } from "@/data/music";
+import { type Track } from "@/data/music";
 import { useMusic } from "@/context/MusicContext";
 import { PageHeader } from "@/components/PageHeader";
 import { TrackRow } from "@/components/TrackRow";
@@ -59,10 +60,12 @@ function LibraryPage() {
     key: "album" | "artist" | "folder";
     value: string;
   } | null>(null);
-  const { favorites, setImportOpen, allTracks } = useMusic();
+  const { favorites, setImportOpen, allTracks, importedTracks } = useMusic();
   const visibleTracks = useMemo(() => {
     let list =
-      tab === "Favorites" ? allTracks.filter((track) => favorites.includes(track.id)) : [...allTracks];
+      tab === "Favorites"
+        ? allTracks.filter((track) => favorites.includes(track.id))
+        : [...allTracks];
     if (tab === "Recent" || sort === "Recently added")
       list.sort((a, b) => b.addedAt.localeCompare(a.addedAt));
     if (sort === "Title") list.sort((a, b) => a.title.localeCompare(b.title));
@@ -85,7 +88,7 @@ function LibraryPage() {
     <div className="page-enter mx-auto max-w-[1100px] px-5 pb-56 pt-[calc(22px+env(safe-area-inset-top))] sm:px-8 lg:pb-32 lg:pt-8">
       <PageHeader
         title="Your library"
-        subtitle={`${allTracks.length} tracks · Stored on this device`}
+        subtitle={`${importedTracks.length} imported tracks · ${allTracks.length - importedTracks.length} design samples`}
         action={
           <button
             onClick={() => setImportOpen(true)}
@@ -200,8 +203,8 @@ function LibraryPage() {
                   className="group text-left"
                 >
                   <div className="relative aspect-square overflow-hidden rounded-2xl bg-card">
-                    <img
-                      src={first.cover}
+                    <TrackArtwork
+                      track={first}
                       alt=""
                       className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.025]"
                     />
@@ -250,7 +253,7 @@ function LibraryPage() {
       </div>
       <div className="mt-10 flex items-center justify-center gap-2 text-[11px] text-muted-foreground">
         <Music2 className="size-3.5" />
-        Imported audio stays in this browser on this device
+        Your collection stays on this device
       </div>
     </div>
   );
