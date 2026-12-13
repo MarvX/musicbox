@@ -1,3 +1,4 @@
+import { TrackArtwork, PlaylistArtwork } from "@/components/TrackArtwork";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -10,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 
-import { browseCategories, tracks } from "@/data/music";
+import { browseCategories } from "@/data/music";
 import { searchTracks } from "@/lib/music-utils";
 import { useMusic } from "@/context/MusicContext";
 import { PageHeader } from "@/components/PageHeader";
@@ -37,32 +38,32 @@ export const Route = createFileRoute("/search")({
 function SearchPage() {
   const [query, setQuery] = useState("");
   const [recentSearches, setRecentSearches] = useState(["Mira Sol", "Ambient", "Night drive"]);
-  const { playlists } = useMusic();
-  const results = useMemo(() => searchTracks(tracks, query), [query]);
+  const { playlists, allTracks } = useMusic();
+  const results = useMemo(() => searchTracks(allTracks, query), [allTracks, query]);
   const normalized = query.trim().toLowerCase();
   const artists = useMemo(
     () =>
       normalized
         ? [
             ...new Set(
-              tracks
+              allTracks
                 .filter((track) => track.artist.toLowerCase().includes(normalized))
                 .map((track) => track.artist),
             ),
           ]
         : [],
-    [normalized],
+    [allTracks, normalized],
   );
   const albums = useMemo(
     () =>
       normalized
-        ? tracks.filter(
+        ? allTracks.filter(
             (track, index, all) =>
               track.album.toLowerCase().includes(normalized) &&
               all.findIndex((item) => item.album === track.album) === index,
           )
         : [],
-    [normalized],
+    [allTracks, normalized],
   );
   const matchingPlaylists = normalized
     ? playlists.filter((playlist) => playlist.name.toLowerCase().includes(normalized))
@@ -165,14 +166,18 @@ function SearchPage() {
               <h2 className="mb-3 text-sm font-semibold text-foreground">Artists</h2>
               <div className="flex gap-3 overflow-x-auto no-scrollbar">
                 {artists.map((artist) => {
-                  const track = tracks.find((item) => item.artist === artist)!;
+                  const track = allTracks.find((item) => item.artist === artist)!;
                   return (
                     <button
                       key={artist}
                       onClick={() => setQuery(artist)}
                       className="flex min-w-[210px] items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left"
                     >
-                      <img src={track.cover} alt="" className="size-12 rounded-full object-cover" />
+                      <TrackArtwork
+                        track={track}
+                        alt=""
+                        className="size-12 rounded-full object-cover"
+                      />
                       <span>
                         <span className="block text-sm font-medium text-foreground">{artist}</span>
                         <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
@@ -196,8 +201,8 @@ function SearchPage() {
                     onClick={() => setQuery(track.album)}
                     className="text-left"
                   >
-                    <img
-                      src={track.cover}
+                    <TrackArtwork
+                      track={track}
                       alt=""
                       className="aspect-square w-full rounded-xl object-cover"
                     />
@@ -224,7 +229,11 @@ function SearchPage() {
                     params={{ playlistId: playlist.id }}
                     className="flex min-w-[220px] items-center gap-3 rounded-2xl border border-border bg-card p-3"
                   >
-                    <img src={playlist.cover} alt="" className="size-12 rounded-lg object-cover" />
+                    <PlaylistArtwork
+                      playlist={playlist}
+                      alt=""
+                      className="size-12 rounded-lg object-cover"
+                    />
                     <span className="text-sm font-medium text-foreground">{playlist.name}</span>
                   </Link>
                 ))}

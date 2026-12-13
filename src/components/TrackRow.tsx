@@ -1,3 +1,4 @@
+import { TrackArtwork, PlaylistArtwork } from "@/components/TrackArtwork";
 import { Heart, ListEnd, ListMusic, MoreHorizontal, Play, Trash2 } from "lucide-react";
 
 import { useMusic } from "@/context/MusicContext";
@@ -36,6 +37,7 @@ export function TrackRow({
   className,
 }: TrackRowProps) {
   const {
+    setArtworkTrackId,
     currentTrackId,
     isPlaying,
     playTrack,
@@ -66,7 +68,7 @@ export function TrackRow({
         className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-secondary pressable"
         aria-label={`Play ${track.title} by ${track.artist}`}
       >
-        <img src={track.cover} alt="" className="size-full object-cover" loading="lazy" />
+        <TrackArtwork track={track} alt="" className="size-full object-cover" />
         <span className="absolute inset-0 flex items-center justify-center bg-background/45 opacity-0 transition-opacity group-hover:opacity-100">
           <Play className="size-4 fill-foreground text-foreground" />
         </span>
@@ -110,6 +112,11 @@ export function TrackRow({
           align="end"
           className="w-56 rounded-xl border-border bg-popover p-1.5 text-popover-foreground"
         >
+          {track.audioId && (
+            <DropdownMenuItem onClick={() => setArtworkTrackId(track.id)}>
+              Change artwork
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={() => toggleFavorite(track.id)} className="rounded-lg py-2.5">
             <Heart className={cn("size-4", favorite && "fill-primary text-primary")} />
             {favorite ? "Remove from favorites" : "Add to favorites"}

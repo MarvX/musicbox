@@ -1,3 +1,5 @@
+import { AudioVisualizer } from "@/components/AudioVisualizer";
+import { TrackArtwork, PlaylistArtwork } from "@/components/TrackArtwork";
 import { useEffect } from "react";
 import {
   ChevronDown,
@@ -58,6 +60,12 @@ export function PlayerScreens() {
 
 function NowPlaying() {
   const {
+    playbackError,
+    volume,
+    muted,
+    setVolume,
+    setMuted,
+    setArtworkTrackId,
     currentTrack,
     isPlaying,
     togglePlay,
@@ -124,6 +132,11 @@ function NowPlaying() {
               align="end"
               className="w-56 rounded-xl border-border bg-popover p-1.5"
             >
+              {currentTrack.audioId && (
+                <DropdownMenuItem onClick={() => setArtworkTrackId(currentTrack.id)}>
+                  Change artwork
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem onClick={shareTrack} className="rounded-lg py-2.5">
                 <Share2 className="size-4" />
                 Copy track details
@@ -150,8 +163,9 @@ function NowPlaying() {
 
         <main className="flex flex-1 flex-col justify-center gap-7 py-5 lg:grid lg:grid-cols-[minmax(300px,480px)_minmax(320px,420px)] lg:items-center lg:justify-center lg:gap-20 lg:py-10">
           <div className="relative mx-auto aspect-square w-full max-w-[350px] shrink-0 overflow-hidden rounded-[22px] bg-secondary artwork-shadow sm:max-w-[400px] lg:max-w-none">
-            <img
-              src={currentTrack.cover}
+            <TrackArtwork
+              track={currentTrack}
+              priority
               alt={`${currentTrack.album} album artwork`}
               className="size-full object-cover"
             />
@@ -180,6 +194,17 @@ function NowPlaying() {
                 <Heart className={cn("size-[22px]", favorite && "fill-current")} />
               </button>
             </div>
+            {playbackError && (
+              <p role="alert" className="mt-4 text-xs text-destructive">
+                {playbackError}
+              </p>
+            )}
+            {!currentTrack.audioId && (
+              <p className="mt-4 text-xs text-muted-foreground">
+                Design sample · import your music for real playback.
+              </p>
+            )}
+            <AudioVisualizer />
             <div className="mt-6">
               <Slider
                 value={[progress]}
@@ -254,6 +279,29 @@ function NowPlaying() {
                   <span className="absolute bottom-1 size-1 rounded-full bg-primary" />
                 )}
               </button>
+            </div>
+            <div className="mt-5 flex items-center gap-3">
+              <button
+                onClick={() => setMuted(!muted)}
+                className="rounded-full border border-border px-3 py-2 text-xs"
+                aria-label={muted ? "Unmute" : "Mute"}
+              >
+                {muted ? "Unmute" : "Mute"}
+              </button>
+              <label className="flex flex-1 items-center gap-3 text-xs text-muted-foreground">
+                Volume
+                <input
+                  aria-label="Volume"
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  value={volume}
+                  onChange={(e) => setVolume(Number(e.target.value))}
+                  className="min-w-0 flex-1"
+                />
+                <span>{muted ? "Muted" : `${Math.round(volume * 100)}%`}</span>
+              </label>
             </div>
             <div className="mt-5 grid grid-cols-3 border-t border-border pt-3">
               <button

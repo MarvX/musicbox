@@ -1,3 +1,4 @@
+import { TrackArtwork, PlaylistArtwork } from "@/components/TrackArtwork";
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -15,7 +16,7 @@ import {
 } from "lucide-react";
 
 import { useMusic } from "@/context/MusicContext";
-import { getTrack, tracks } from "@/data/music";
+import { missingTrack } from "@/data/music";
 import { formatTime, totalDuration } from "@/lib/music-utils";
 import { TrackRow } from "@/components/TrackRow";
 import { EmptyState } from "@/components/EmptyState";
@@ -52,6 +53,7 @@ function PlaylistDetailPage() {
   const { playlistId } = Route.useParams();
   const navigate = useNavigate();
   const {
+    resolveTrack,
     playlists,
     currentTrackId,
     isPlaying,
@@ -84,7 +86,7 @@ function PlaylistDetailPage() {
         />
       </div>
     );
-  const playlistTracks = playlist.trackIds.map(getTrack);
+  const playlistTracks = playlist.trackIds.map((id) => resolveTrack(id) ?? missingTrack(id));
   const activeInPlaylist = playlist.trackIds.includes(currentTrackId);
 
   return (
@@ -125,8 +127,8 @@ function PlaylistDetailPage() {
         </DropdownMenu>
       </div>
       <section className="mt-5 flex flex-col items-center text-center sm:flex-row sm:items-end sm:gap-7 sm:text-left">
-        <img
-          src={playlist.cover}
+        <PlaylistArtwork
+          playlist={playlist}
           alt={`${playlist.name} artwork`}
           className="aspect-square w-[210px] rounded-2xl object-cover artwork-shadow sm:w-[190px] lg:w-[220px]"
         />
@@ -264,9 +266,9 @@ function AddTracksDialog({
   playlistId: string;
   existingIds: string[];
 }) {
-  const { addToPlaylist } = useMusic();
+  const { addToPlaylist, allTracks } = useMusic();
   const [selected, setSelected] = useState<string[]>([]);
-  const available = tracks.filter((track) => !existingIds.includes(track.id));
+  const available = allTracks.filter((track) => !existingIds.includes(track.id));
   const close = () => {
     setSelected([]);
     onOpenChange(false);
@@ -302,7 +304,7 @@ function AddTracksDialog({
                   }
                   className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-secondary"
                 >
-                  <img src={track.cover} alt="" className="size-11 rounded-lg object-cover" />
+                  <TrackArtwork track={track} alt="" className="size-11 rounded-lg object-cover" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{track.title}</span>
                     <span className="mt-1 block truncate text-xs text-muted-foreground">

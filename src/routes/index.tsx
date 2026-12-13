@@ -1,8 +1,9 @@
+import { TrackArtwork, PlaylistArtwork } from "@/components/TrackArtwork";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronRight, Heart, Pause, Play, Sparkles } from "lucide-react";
 
 import { useMusic } from "@/context/MusicContext";
-import { featuredPlaylist, getTrack, tracks } from "@/data/music";
+import { featuredPlaylist, missingTrack } from "@/data/music";
 import { formatTime } from "@/lib/music-utils";
 import { PageHeader } from "@/components/PageHeader";
 import { SectionHeading } from "@/components/SectionHeading";
@@ -30,6 +31,8 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
   const {
+    allTracks,
+    resolveTrack,
     currentTrack,
     progress,
     isPlaying,
@@ -39,9 +42,12 @@ function HomePage() {
     playTrack,
     setOverlay,
   } = useMusic();
-  const recent = recentlyPlayed.map(getTrack).slice(0, 6);
-  const recentAdded = [...tracks].sort((a, b) => b.addedAt.localeCompare(a.addedAt)).slice(0, 4);
-  const favoriteTracks = favorites.slice(-3).reverse().map(getTrack);
+  const recent = recentlyPlayed.map((id) => resolveTrack(id) ?? missingTrack(id)).slice(0, 6);
+  const recentAdded = [...allTracks].sort((a, b) => b.addedAt.localeCompare(a.addedAt)).slice(0, 4);
+  const favoriteTracks = favorites
+    .slice(-3)
+    .reverse()
+    .map((id) => resolveTrack(id) ?? missingTrack(id));
 
   return (
     <div className="page-enter mx-auto max-w-[1180px] px-5 pb-56 pt-[calc(22px+env(safe-area-inset-top))] sm:px-8 lg:pb-32 lg:pt-8">
@@ -99,8 +105,8 @@ function HomePage() {
                 onClick={() => setOverlay("player")}
                 className="relative size-[92px] shrink-0 overflow-hidden rounded-xl sm:size-[108px]"
               >
-                <img
-                  src={currentTrack.cover}
+                <TrackArtwork
+                  track={currentTrack}
                   alt={`${currentTrack.album} artwork`}
                   className="size-full object-cover"
                 />
@@ -134,7 +140,7 @@ function HomePage() {
             <div className="mt-4 h-1 overflow-hidden rounded-full bg-secondary">
               <div
                 className="h-full rounded-full bg-primary"
-                style={{ width: `${(progress / currentTrack.duration) * 100}%` }}
+                style={{ width: `${(progress / (currentTrack.duration || 1)) * 100}%` }}
               />
             </div>
           </div>

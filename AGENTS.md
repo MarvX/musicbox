@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,10 +28,14 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## NAVA architecture
 
 - Keep mock catalog and playlist types in `src/data/music.ts` so a future native data layer can replace them without rewriting screens.
 - Keep shared playback and collection behavior in `src/context/MusicContext.tsx`; screens should remain presentational and browser-local.
-- Treat real audio decoding, persistent file imports, background playback, and synchronized LRC playback as native follow-up work documented in `NAVA_IMPLEMENTATION.md`, never as completed web capabilities.
+- Keep audio blobs and cached artwork/lyrics in IndexedDB; collection metadata and preferences remain browser-local so imports require no cloud or account.
+- Resolve all track IDs through MusicContext; missing imported IDs must never fall back to demo tracks.
+- Use one shared Web Audio graph and DOM-only visualizer frames to avoid duplicate sources and per-frame React renders.
+- Keep Cloud Sync adapters dormant until separate approval; document browser and native limitations truthfully in NAVA_IMPLEMENTATION.md.

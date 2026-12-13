@@ -1,3 +1,6 @@
+import { ArtworkDialog } from "@/components/ArtworkDialog";
+import { Entrance } from "@/components/Entrance";
+import { LyricsPrefetch } from "@/components/LyricsScreen";
 import type { ReactNode } from "react";
 import { Home, Library, ListMusic, Search, Settings2 } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -92,6 +95,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       <MiniPlayer />
       <PlayerScreens />
       <ImportDialog />
+      <ArtworkDialog />
+      <Entrance />
+      <LyricsPrefetch />
       <Toaster
         position="top-center"
         toastOptions={{ className: "border-border bg-popover text-popover-foreground" }}
