@@ -98,16 +98,25 @@ export function ImportDialog() {
     const added: ImportedTrack[] = [];
     const memberships = new Map<string, string[]>();
     const existing = new Set(importedTracks.map((track) => track.id));
+    let currentStage = "starting import";
+    let currentTrack = "";
     try {
       for (let index = 0; index < files.length; index++) {
         if (cancelled.current) break;
         const item = files[index]!;
+        currentTrack = item.file.name;
         if (!existing.has(item.id)) {
+          currentStage = "reading audio metadata";
           const metadata = await readAudioMetadata(item.file);
+          currentStage = "checking audio duration";
           const duration = metadata.duration ?? (await getAudioDuration(item.file));
           if (cancelled.current) break;
           const artworkId = `embedded-${item.id}`;
-          if (metadata.artwork) await saveArtworkFile(artworkId, metadata.artwork);
+          if (metadata.artwork) {
+            currentStage = "saving embedded artwork";
+            await saveArtworkFile(artworkId, metadata.artwork);
+          }
+          currentStage = "saving audio to local browser storage";
           await saveAudioFile(item.id, item.file, item.file.name);
           const basename = item.file.name.split("/").pop() ?? item.file.name;
           added.push({
@@ -115,7 +124,7 @@ export function ImportDialog() {
             audioId: item.id,
             sourceName: item.file.name,
             fileSize: item.file.size,
-            title: metadata.title || basename.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "),
+            title: metadata.title || basename.replace(/\\.[^.]+$/, "").replace(/[_-]+/g, " "),
             artist: metadata.artist || "Unknown artist",
             album: metadata.album || item.folder,
             duration,
@@ -143,11 +152,11 @@ export function ImportDialog() {
       setCount(added.length);
       setPhase("complete");
     } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : "Import failed. Completed tracks remain in your library; retry the rest.",
-      );
+      const detail = caught instanceof Error ? caught.message : String(caught);
+      const where = currentTrack
+        ? `Failed while ${currentStage} for “${currentTrack}”.`
+        : `Import failed while ${currentStage}.`;
+      setError(`${where} ${detail} Completed tracks remain in your library; retry the rest.`);
       setPhase("review");
     }
   };
